@@ -1,0 +1,21 @@
+{
+	"mcpServers": {
+		"meta-mockdevice": {
+			"type": "stdio",
+			"command": "python3",
+			"args": [
+				"/home/shivendra/Dev/DAT/tools/mockdevice_mcp_server.py"
+			],
+			"tools": [
+				"*"
+			]
+		},
+		"meta-wearables-docs": {
+			"type": "http",
+			"url": "https://mcp.developer.meta.com/wearables",
+			"tools": [
+				"*"
+			]
+		}
+	}
+}
