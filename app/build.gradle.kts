@@ -22,6 +22,9 @@ val localProperties =
         file.inputStream().use { load(it) }
       }
     }
+val fieldCaptureUploadUrl = localProperties.getProperty("fieldcapture_upload_url", "").trim()
+val escapedFieldCaptureUploadUrl =
+    fieldCaptureUploadUrl.replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {
   namespace = "com.meta.wearable.dat.externalsampleapps.cameraaccess"
@@ -45,6 +48,11 @@ android {
         localProperties.getProperty("mwdat_application_id", "")
     manifestPlaceholders["mwdat_client_token"] =
         localProperties.getProperty("mwdat_client_token", "")
+    buildConfigField(
+        "String",
+        "FIELD_CAPTURE_UPLOAD_URL",
+        "\"$escapedFieldCaptureUploadUrl\"",
+    )
   }
 
   buildTypes {
@@ -66,6 +74,8 @@ dependencies {
   implementation(libs.androidx.activity.compose)
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.exifinterface)
+  implementation(libs.androidx.work.runtime.ktx)
+  implementation(libs.gson)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
   implementation(libs.androidx.material.icons.extended)
@@ -74,6 +84,9 @@ dependencies {
   implementation(libs.mwdat.core)
   implementation(libs.mwdat.camera)
   implementation(libs.mwdat.mockdevice)
+  implementation(libs.mwdat.speech)
+  implementation(libs.mlkit.text.recognition)
+  testImplementation(libs.junit)
   androidTestImplementation(libs.androidx.ui.test.junit4)
   androidTestImplementation(libs.androidx.test.uiautomator)
   androidTestImplementation(libs.androidx.test.rules)

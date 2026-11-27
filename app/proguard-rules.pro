@@ -25,3 +25,6 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Job records are read and written through Gson reflection.
+-keep class com.meta.wearable.dat.externalsampleapps.cameraaccess.fieldcapture.** { *; }

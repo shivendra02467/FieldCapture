@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2" project="cameraaccess">
 
     <!-- App -->
-    <string name="app_name" description="Launcher label / app name">Camera Access</string>
+    <string name="app_name" description="Launcher label / app name">FieldCapture</string>
 
     <!-- App chrome -->
     <string name="scaffold_error_icon_description" description="Content description for the error snackbar icon">Camera Access error</string>
@@ -73,10 +73,67 @@
     <!-- Camera errors -->
     <string name="error_start_session_first" description="Error shown when previewing before a session is started">Start a session before previewing.</string>
     <string name="error_session_retry_stop_timeout" description="Error shown when a session does not stop in time to retry">Couldn\'t stop the current session. Try again.</string>
+    <string name="error_session_reconnecting" description="Status shown while waiting to recover from a device disconnect">Connection lost. Waiting for the glasses to reconnect…</string>
     <string name="error_camera_permission_denied" description="Error shown when camera permission is denied">Camera permission denied</string>
     <string name="error_photo_capture_failed" description="Error shown when a photo capture fails">Couldn\'t capture photo. Try again.</string>
     <string name="error_recording_too_short" description="Error shown when a recording stops before any video is captured">Couldn\'t record. Hold a little longer and try again.</string>
     <string name="error_recording_save_failed" description="Error shown when a recording cannot be finalized">Recording couldn\'t be saved. Try again.</string>
+
+    <!-- FieldCapture -->
+    <string name="fieldcapture_open" description="Open FieldCapture workflow">Field capture</string>
+    <string name="fieldcapture_title" description="FieldCapture dialog title">FieldCapture walk</string>
+    <string name="fieldcapture_mock_audio_explanation" description="Explains MockDeviceKit speech testing and live phone microphone input">MockDeviceKit can inject deterministic speech transcripts for tests. Live voice input in this sample uses the phone microphone and Android speech recognition.</string>
+    <string name="fieldcapture_device_speech_explanation" description="Explains DAT on-glasses speech and its release-channel limitation">Uses DAT on-glasses Speech when available (development/beta only); otherwise falls back to the phone microphone.</string>
+    <string name="fieldcapture_wearable_mic_denied" description="Wearable microphone permission denial before phone microphone fallback">DAT microphone permission was not granted. Trying the phone microphone instead.</string>
+    <string name="fieldcapture_dat_speech_unavailable" description="DAT Speech unavailable before phone microphone fallback">On-glasses Speech is unavailable. Trying the phone microphone instead.</string>
+    <string name="fieldcapture_dat_speech_stopped" description="DAT Speech stopped unexpectedly">On-glasses Speech stopped. Switching to the phone microphone.</string>
+    <string name="fieldcapture_start_camera" description="Prompt to start the DAT camera preview before voice capture">Start a camera session and preview, then begin voice capture.</string>
+    <string name="fieldcapture_camera_not_streaming" description="Prompt shown when voice capture is opened without an active camera stream">Start the DAT session and camera preview before using voice capture.</string>
+    <string name="fieldcapture_processing" description="Capture processing status">Processing capture…</string>
+    <string name="fieldcapture_save_failed" description="Capture persistence failure">Could not save this capture: <xliff:g id="details">%1$s</xliff:g></string>
+    <string name="fieldcapture_ocr_failed" description="On-device OCR failure">On-device text recognition failed: <xliff:g id="details">%1$s</xliff:g></string>
+    <string name="fieldcapture_json_failed" description="Job JSON persistence failure">Could not update the saved job JSON: <xliff:g id="details">%1$s</xliff:g></string>
+    <string name="fieldcapture_read_failed" description="Saved job read failure">Could not read saved job records: <xliff:g id="details">%1$s</xliff:g></string>
+    <string name="fieldcapture_invalid_saved_json" description="Invalid saved job JSON">A saved job record contains invalid JSON: <xliff:g id="details">%1$s</xliff:g></string>
+    <string name="fieldcapture_new_job" description="New FieldCapture job ready">New job ready. Say a capture command or note.</string>
+    <string name="fieldcapture_nameplate_saved" description="Nameplate capture saved">Capture saved. Review extracted nameplate fields and repeat if anything is wrong.</string>
+    <string name="fieldcapture_damage_saved" description="Damage capture saved">Damage evidence saved. Add a note with damage type or dimensions if known.</string>
+    <string name="fieldcapture_retake" description="Retake prompt with one or more quality issues">Retake before moving on: <xliff:g id="issues">%1$s</xliff:g>.</string>
+    <string name="fieldcapture_note_saved" description="Note saved to job">Note saved to the job record.</string>
+    <string name="fieldcapture_camera_capture_failed" description="Photo capture failure">Camera capture failed. Check the camera error and try the command again.</string>
+    <string name="fieldcapture_quality_too_dark" description="Low-light quality issue">too dark</string>
+    <string name="fieldcapture_quality_blurry" description="Blur quality issue">blurry</string>
+    <string name="fieldcapture_quality_bad_framing" description="Framing quality issue">subject poorly framed</string>
+    <string name="fieldcapture_unknown_command" description="Unrecognized voice command">Say “capture nameplate”, “capture damage [room] [surface]”, or “note: [text]”.</string>
+    <string name="fieldcapture_unknown_room" description="Room not understood in damage voice command">I couldn\'t identify the room. Include a room such as kitchen or basement.</string>
+    <string name="fieldcapture_unknown_surface" description="Surface not understood in damage voice command">I couldn\'t identify the surface. Include one such as north wall, ceiling, or floor.</string>
+    <string name="fieldcapture_mic_denied" description="Phone microphone permission denied">Microphone permission was denied. Voice commands are unavailable.</string>
+    <string name="fieldcapture_mic_required" description="Phone microphone permission required">Microphone permission is required for voice commands.</string>
+    <string name="fieldcapture_speech_unavailable" description="No Android speech recognition service">Android speech recognition is unavailable on this device.</string>
+    <string name="fieldcapture_speech_network" description="Android speech recognition network requirement">Speech recognition needs a network connection.</string>
+    <string name="fieldcapture_speech_busy" description="Android speech recognizer busy">Speech recognition is busy; listening will retry.</string>
+    <string name="fieldcapture_speech_server" description="Android speech service failure">The speech recognition service failed; listening will retry.</string>
+    <string name="fieldcapture_speech_error_code" description="Other Android speech recognition error">Speech recognition error <xliff:g id="error">%1$d</xliff:g>; listening will retry.</string>
+    <string name="fieldcapture_speech_start_error" description="Android speech recognizer could not start">Speech recognition could not start: <xliff:g id="details">%1$s</xliff:g>.</string>
+    <string name="fieldcapture_listening_start" description="Start speech recognition">Start listening</string>
+    <string name="fieldcapture_listening_stop" description="Stop speech recognition">Stop listening</string>
+    <string name="fieldcapture_new_job_button" description="Create a new job">New job</string>
+    <string name="fieldcapture_voice_examples" description="Supported voice command examples">Say “capture nameplate”, “capture damage kitchen north wall”, or “note: subfloor soft by the cabinet”. For dimensions, add them in a note.</string>
+    <string name="fieldcapture_job_id" description="Job identifier label">Job <xliff:g id="id">%1$s</xliff:g></string>
+    <string name="fieldcapture_heard" description="Last recognized speech transcript">Heard: <xliff:g id="transcript">%1$s</xliff:g></string>
+    <string name="fieldcapture_quality" description="Capture quality status">Quality: <xliff:g id="status">%1$s</xliff:g></string>
+    <string name="fieldcapture_usable" description="Usable capture quality">usable</string>
+    <string name="fieldcapture_field_value" description="Extracted field with confidence"><xliff:g id="name">%1$s</xliff:g>: <xliff:g id="value">%2$s</xliff:g> · <xliff:g id="confidence">%3$d</xliff:g>%% confidence</string>
+    <string name="fieldcapture_not_extracted" description="Value not extracted">not extracted</string>
+    <string name="fieldcapture_capture_heading" description="Capture type and timestamp"><xliff:g id="kind">%1$s</xliff:g> · <xliff:g id="time">%2$s</xliff:g></string>
+    <string name="fieldcapture_estimate_heading" description="Draft estimate line items heading">Draft estimate items</string>
+    <string name="fieldcapture_line_item"><xliff:g id="code">%1$s</xliff:g> — <xliff:g id="description">%2$s</xliff:g> (<xliff:g id="unit">%3$s</xliff:g>) · <xliff:g id="confidence">%4$d</xliff:g>%%</string>
+    <string name="fieldcapture_share_json" description="Share job JSON button">Share job JSON</string>
+    <string name="fieldcapture_share_chooser" description="Share sheet title">Share FieldCapture job</string>
+    <string name="fieldcapture_close" description="Close FieldCapture dialog">Close</string>
+    <string name="fieldcapture_upload_not_configured" description="Local queue status when no upload URL is configured">Saved on this device. Configure fieldcapture_upload_url to enable uploads.</string>
+    <string name="fieldcapture_upload_pending" description="Upload queue status">Queued for upload when a network is available.</string>
+    <string name="fieldcapture_upload_complete" description="Upload completed">Uploaded</string>
 
     <!-- Wearables errors -->
     <string name="error_device_update_required" description="Error shown when a connected device needs a firmware update"><xliff:g id="device_name">%1$s</xliff:g> needs an update to work with this app.</string>

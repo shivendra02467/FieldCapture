@@ -229,6 +229,42 @@ class InstrumentationTest {
   }
 
   @Test
+  fun sessionAndStreamRecoverAfterDevicePowerCycle() {
+    val device = pairActiveDevice(withCameraFeed = true, withCapturedImage = false)
+    startSessionAndStream()
+
+    device.powerOff()
+    composeTestRule.waitUntilExactlyOneExists(
+        hasTestTag("start_session_button"),
+        timeoutMillis = STREAM_TIMEOUT,
+    )
+
+    device.powerOn()
+    device.don()
+    composeTestRule.waitUntilExactlyOneExists(
+        hasTestTag("stop_preview_button"),
+        timeoutMillis = STREAM_TIMEOUT * 2,
+    )
+  }
+
+  @Test
+  fun fieldCaptureExplainsMockSpeechAndPhoneMicrophoneInput() {
+    pairActiveDevice(withCameraFeed = true, withCapturedImage = false)
+    startSessionAndStream()
+
+    composeTestRule.onNodeWithTag("open_fieldcapture_button").performClick()
+    composeTestRule.waitUntilExactlyOneExists(
+        hasText("FieldCapture walk"),
+        timeoutMillis = DEFAULT_TIMEOUT,
+    )
+    composeTestRule.onNodeWithText(
+        targetContext.getString(R.string.fieldcapture_mock_audio_explanation),
+    )
+        .assertExists()
+    composeTestRule.onNodeWithTag("fieldcapture_close_button").performClick()
+  }
+
+  @Test
   fun disconnectWhileStreamingThenReconnectShowsStartSession() {
     pairActiveDevice(withCameraFeed = true, withCapturedImage = false)
     startSessionAndStream()

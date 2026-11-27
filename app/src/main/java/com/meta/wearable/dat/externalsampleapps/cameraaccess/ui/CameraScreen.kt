@@ -86,6 +86,7 @@ import com.meta.wearable.dat.core.types.RegistrationState
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.R
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.camera.CameraUiState
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.camera.CameraViewModel
+import com.meta.wearable.dat.externalsampleapps.cameraaccess.fieldcapture.FieldCaptureViewModel
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.wearables.WearablesViewModel
 
 // Scrims behind the top/bottom bars so the white controls stay legible over the live feed. Hoisted
@@ -122,6 +123,14 @@ fun CameraScreen(
   val activity = LocalActivity.current
   var showSettingsMenu by remember { mutableStateOf(false) }
   var showStartStream by remember { mutableStateOf(false) }
+  var showFieldCapture by remember { mutableStateOf(false) }
+  val fieldCaptureViewModel: FieldCaptureViewModel =
+      viewModel(
+          factory =
+              FieldCaptureViewModel.Factory(
+                  application = (activity as ComponentActivity).application,
+              ),
+      )
 
   val requiredUpdate =
       when {
@@ -188,6 +197,7 @@ fun CameraScreen(
           },
           showStartStream = showStartStream,
           onStartStream = cameraViewModel::retrySession,
+          onOpenFieldCapture = { showFieldCapture = true },
       )
     }
 
@@ -195,6 +205,21 @@ fun CameraScreen(
       CapturePreviewScreen(
           preview = preview,
           onDismiss = { cameraViewModel.dismissCapturePreview() },
+      )
+    }
+
+    if (showFieldCapture) {
+      FieldCaptureDialog(
+          viewModel = fieldCaptureViewModel,
+          isStreaming = ui.isStreaming,
+          requestWearablesMicrophone = {
+            onRequestWearablesPermission(Permission.MICROPHONE)
+          },
+          requestPhoneMicrophone = onRequestRecordAudioPermission,
+          startDeviceSpeech = cameraViewModel::startDeviceSpeech,
+          stopDeviceSpeech = cameraViewModel::stopDeviceSpeech,
+          capturePhoto = cameraViewModel::captureBitmapForFieldCapture,
+          onDismiss = { showFieldCapture = false },
       )
     }
 
@@ -464,6 +489,7 @@ private fun BottomBar(
     onUpdateDATApp: () -> Unit,
     showStartStream: Boolean,
     onStartStream: () -> Unit,
+    onOpenFieldCapture: () -> Unit,
 ) {
   Column(
       modifier =
@@ -506,6 +532,13 @@ private fun BottomBar(
           onStartSession = onStartSession,
           onEndSession = onEndSession,
       )
+      TextButton(
+          modifier = Modifier.fillMaxWidth().testTag("open_fieldcapture_button"),
+          onClick = onOpenFieldCapture,
+          enabled = ui.isStreaming && !ui.isBusy,
+      ) {
+        Text(stringResource(R.string.fieldcapture_open))
+      }
     }
   }
 }
@@ -525,7 +558,7 @@ private fun CaptureRow(
   val previewActive = ui.isStreaming || ui.isRecording || ui.streamState == StreamState.STOPPING
   val previewDisabled =
       if (previewActive) ui.isRecording || ui.isBusy else !ui.isSessionActive || ui.isBusy
-  val captureEnabled = ui.isStreaming
+  val captureEnabled = ui.isStreaming && !ui.isCapturingPhoto
   val micEnabled = ui.isStreaming && !ui.isRecording
   val recordEnabled = ui.isStreaming || ui.isRecording
 

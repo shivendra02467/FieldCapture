@@ -42,6 +42,10 @@ import com.meta.wearable.dat.core.session.DeviceSessionState
 import com.meta.wearable.dat.core.types.DeviceSessionError
 import com.meta.wearable.dat.core.types.Permission
 import com.meta.wearable.dat.core.types.PermissionStatus
+import com.meta.wearable.dat.speech.Speech
+import com.meta.wearable.dat.speech.addSpeech
+import com.meta.wearable.dat.speech.removeSpeech
+import com.meta.wearable.dat.speech.types.SpeechState
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.R
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.stream.AudioInputHandler
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.stream.HevcDecoder
@@ -80,6 +84,7 @@ class CameraViewModel(
     private const val KEYFRAME_WAIT_STEP_MS = 25L
     private const val KEYFRAME_WAIT_MAX_MS = 500L
     private const val SESSION_STOP_TIMEOUT_MS = 5_000L
+    private const val RECONNECT_SETTLE_DELAY_MS = 750L
   }
 
   private class RecorderFrame(
@@ -98,8 +103,15 @@ class CameraViewModel(
   private var session: DeviceSession? = null
   private var retrySessionJob: Job? = null
   private var retryAfterSessionStop = false
+  private var reconnectJob: Job? = null
+  private var automaticReconnect = false
+  private var sessionReachedStarted = false
+  private var intentionallyStoppingSession = false
+  private var restoreStreamAfterReconnect = false
+  private var pendingStreamRestore = false
   private var camera: Camera? = null
   private var stream: Stream? = null
+  private var speech: Speech? = null
 
   // Recording pieces. The single compressed-HEVC stream feeds both the on-screen decoder and the
   // passthrough MP4 writer.
@@ -133,6 +145,9 @@ class CameraViewModel(
   private var videoJob: Job? = null
   private var streamStateJob: Job? = null
   private var streamErrorJob: Job? = null
+  private var speechTranscriptionJob: Job? = null
+  private var speechErrorJob: Job? = null
+  private var speechStateJob: Job? = null
 
   init {
     videoRecorder.setAudioInputHandler(audioInputHandler)
@@ -202,6 +217,14 @@ class CameraViewModel(
   /** Creates and starts a [DeviceSession] (no stream yet). */
   fun startSession() {
     if (_uiState.value.hasSession) return
+    if (!automaticReconnect) {
+      reconnectJob?.cancel()
+      reconnectJob = null
+      pendingStreamRestore = false
+      stopDeviceSpeech()
+      intentionallyStoppingSession = false
+    }
+    sessionReachedStarted = false
     _uiState.update { it.copy(isDATAppUpdateRequired = false) }
     Wearables.createSession(deviceSelector)
         .onSuccess { created ->
@@ -277,6 +300,11 @@ class CameraViewModel(
     retryAfterSessionStop = false
     retrySessionJob?.cancel()
     retrySessionJob = null
+    reconnectJob?.cancel()
+    reconnectJob = null
+    intentionallyStoppingSession = true
+    restoreStreamAfterReconnect = false
+    pendingStreamRestore = false
     _uiState.update { it.copy(isDATAppUpdateRequired = false) }
     val current = session ?: return
     _uiState.update { it.copy(sessionState = DeviceSessionState.STOPPING) }
@@ -287,6 +315,13 @@ class CameraViewModel(
     sessionStateJob = viewModelScope.launch {
       session.state.collect { state ->
         _uiState.update { it.copy(sessionState = state) }
+        if (state == DeviceSessionState.STARTED) {
+          sessionReachedStarted = true
+          if (pendingStreamRestore) {
+            pendingStreamRestore = false
+            startStreaming()
+          }
+        }
         if (state == DeviceSessionState.STOPPED) {
           handleSessionStopped(session)
         }
@@ -313,15 +348,153 @@ class CameraViewModel(
   private fun handleSessionStopped(stoppedSession: DeviceSession) {
     if (session !== stoppedSession) return
     val shouldRetry = retryAfterSessionStop
+    val shouldReconnect =
+        sessionReachedStarted && !intentionallyStoppingSession && !shouldRetry
+    if (shouldReconnect) pendingStreamRestore = restoreStreamAfterReconnect
+    sessionReachedStarted = false
+    intentionallyStoppingSession = false
     retryAfterSessionStop = false
     cleanupSession()
-    if (shouldRetry) startSession()
+    if (shouldRetry) {
+      startSession()
+    } else if (shouldReconnect) {
+      reconnectAfterDeviceReturns()
+    }
+  }
+
+  private fun reconnectAfterDeviceReturns() {
+    if (reconnectJob?.isActive == true) return
+    reconnectJob =
+        viewModelScope.launch {
+          wearablesViewModel.setRecentError(
+              getApplication<Application>().getString(R.string.error_session_reconnecting),
+          )
+          try {
+            deviceSelector.activeDeviceFlow().first { it != null }
+            delay(RECONNECT_SETTLE_DELAY_MS)
+            automaticReconnect = true
+            startSession()
+          } finally {
+            automaticReconnect = false
+            reconnectJob = null
+          }
+        }
   }
 
   private fun cleanupSession() {
     sessionStateJob?.cancel()
     sessionStateJob = null
+    clearSpeechCollectors()
+    speech = null
     session = null
+  }
+
+  /** Starts DAT's on-glasses Speech capability; callers provide phone-mic fallback if unavailable. */
+  fun startDeviceSpeech(
+      onTranscript: (String) -> Unit,
+      onUnavailable: (String) -> Unit,
+  ): Boolean {
+    val currentSession = session
+    if (!_uiState.value.isSessionActive || currentSession == null) {
+      val message =
+          getApplication<Application>().getString(R.string.error_start_session_first)
+      wearablesViewModel.setRecentError(message)
+      return false
+    }
+    var started = false
+    val startCapability: (Speech) -> Unit = { capability ->
+      observeSpeech(capability, onTranscript, onUnavailable)
+      capability
+          .start()
+          .onSuccess { started = true }
+          .onFailure { error, _ ->
+            val message = error.getLocalizedDescription(getApplication())
+            Log.e(TAG, "Failed to start DAT Speech: ${error.description}")
+            wearablesViewModel.setRecentError(message)
+            stopDeviceSpeech()
+          }
+    }
+    val existingSpeech = speech
+    if (existingSpeech != null) {
+      startCapability(existingSpeech)
+    } else {
+      currentSession
+          .addSpeech()
+          .fold(
+              onSuccess = { capability ->
+                speech = capability
+                startCapability(capability)
+              },
+              onFailure = { error, _ ->
+                val message = error.getLocalizedDescription(getApplication())
+                Log.e(TAG, "Failed to add DAT Speech: ${error.description}")
+                wearablesViewModel.setRecentError(message)
+              },
+          )
+    }
+    return started
+  }
+
+  fun stopDeviceSpeech() {
+    val currentSpeech = speech
+    val currentSession = session
+    if (currentSpeech == null) return
+    speech = null
+    clearSpeechCollectors()
+    currentSpeech?.stop()
+    currentSession
+        ?.removeSpeech()
+        ?.onFailure { error, _ ->
+          Log.e(TAG, "Failed to remove DAT Speech: ${error.description}")
+          wearablesViewModel.setRecentError(error.getLocalizedDescription(getApplication()))
+        }
+  }
+
+  private fun observeSpeech(
+      capability: Speech,
+      onTranscript: (String) -> Unit,
+      onUnavailable: (String) -> Unit,
+  ) {
+    speechTranscriptionJob =
+        viewModelScope.launch {
+          capability.transcriptions.collect { result ->
+            if (result?.isFinal == true && result.text.isNotBlank()) onTranscript(result.text)
+          }
+        }
+    speechErrorJob =
+        viewModelScope.launch {
+          capability.errors.collect { error ->
+            if (error != null && speech === capability) {
+              val message = error.getLocalizedDescription(getApplication())
+              Log.e(TAG, "DAT Speech error: ${error.description}")
+              wearablesViewModel.setRecentError(message)
+              stopDeviceSpeech()
+              onUnavailable(message)
+            }
+          }
+        }
+    speechStateJob =
+        viewModelScope.launch {
+          var hasStarted = false
+          capability.state.collect { state ->
+            if (state == SpeechState.STARTED) hasStarted = true
+            if (state == SpeechState.STOPPED && hasStarted && speech === capability) {
+              val message =
+                  getApplication<Application>().getString(R.string.fieldcapture_dat_speech_stopped)
+              stopDeviceSpeech()
+              onUnavailable(message)
+            }
+          }
+        }
+  }
+
+  private fun clearSpeechCollectors() {
+    speechTranscriptionJob?.cancel()
+    speechTranscriptionJob = null
+    speechErrorJob?.cancel()
+    speechErrorJob = null
+    speechStateJob?.cancel()
+    speechStateJob = null
   }
 
   // MARK: - Lifecycle step 2: stream (preview)
@@ -422,6 +595,7 @@ class CameraViewModel(
   /** Stops the camera stream but keeps the [DeviceSession] connected. */
   fun stopStreaming() {
     val current = camera ?: return
+    restoreStreamAfterReconnect = false
     _uiState.update { it.copy(streamState = StreamState.STOPPING) }
     current.stop()
     // The stream-state collector converges teardown when STOPPED/CLOSED arrives.
@@ -437,6 +611,7 @@ class CameraViewModel(
       var hasBeenActive = false
       stream.state.collect { state ->
         _uiState.update { it.copy(streamState = state) }
+        if (state == StreamState.STREAMING) restoreStreamAfterReconnect = true
         val isTerminal = state == StreamState.STOPPED || state == StreamState.CLOSED
         if (!isTerminal) {
           if (!hasBeenActive && _uiState.value.includeAudioInStream) {
@@ -588,6 +763,43 @@ class CameraViewModel(
             _uiState.update { it.copy(isCapturingPhoto = false) }
             wearablesViewModel.setRecentError(error.getLocalizedDescription(getApplication()))
           } ?: _uiState.update { it.copy(isCapturingPhoto = false) }
+    }
+  }
+
+  /** Captures and decodes still evidence for a FieldCapture voice command. */
+  suspend fun captureBitmapForFieldCapture(): Bitmap? {
+    val currentStream = stream
+    if (!_uiState.value.isStreaming || currentStream == null) {
+      wearablesViewModel.setRecentError(
+          getApplication<Application>().getString(R.string.error_start_session_first),
+      )
+      return null
+    }
+    if (_uiState.value.isCapturingPhoto) return null
+    _uiState.update { it.copy(isCapturingPhoto = true) }
+    return try {
+      val photoData =
+          currentStream
+              .capturePhoto()
+              .fold(
+                  onSuccess = { it },
+                  onFailure = { error, _ ->
+                    Log.e(TAG, "Failed to capture FieldCapture evidence: ${error.description}")
+                    wearablesViewModel.setRecentError(
+                        error.getLocalizedDescription(getApplication()),
+                    )
+                    null
+                  },
+              ) ?: return null
+      withContext(Dispatchers.Default) { decodePhoto(photoData) }
+          ?: run {
+            wearablesViewModel.setRecentError(
+                getApplication<Application>().getString(R.string.error_photo_capture_failed),
+            )
+            null
+          }
+    } finally {
+      _uiState.update { it.copy(isCapturingPhoto = false) }
     }
   }
 
@@ -760,11 +972,17 @@ class CameraViewModel(
    * [cleanupSession].
    */
   private fun handleUnregistered() {
+    intentionallyStoppingSession = true
+    reconnectJob?.cancel()
+    reconnectJob = null
+    stopDeviceSpeech()
     session?.stop()
   }
 
   override fun onCleared() {
     super.onCleared()
+    reconnectJob?.cancel()
+    stopDeviceSpeech()
     clearStreamResources()
     session?.stop()
     cleanupSession()
