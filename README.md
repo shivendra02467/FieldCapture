@@ -6,7 +6,7 @@ FieldCapture is an Android prototype built on Meta Wearables DAT 1.1.0. It turns
 
 - DAT registration, camera permission, session/stream lifecycle, reconnect handling, and MockDeviceKit support.
 - Voice commands: nameplate capture, damage capture with room/surface, and free-text notes. Natural phrasing is accepted (for example, `take a picture of the nameplate`, `capture damage in the kitchen on the north wall`, and `note subfloor soft by the cabinet`); the colon after `note` is optional.
-- On-device capture quality checks, bundled ML Kit text recognition, local JSON/evidence persistence, and an optional network-constrained WorkManager upload queue.
+- On-device capture quality checks, bundled ML Kit text recognition, private working copies plus visible public exports (photos in `Pictures/FieldCapture`, job JSON in `Downloads/FieldCapture`), and an optional network-constrained WorkManager upload queue.
 - DAT on-glasses Speech on development/beta release channels. MockDeviceKit live voice input in this sample uses the Android phone microphone and Android speech recognition; MockDeviceKit can also inject deterministic speech transcripts for tests.
 
 ## Setup (about 10 minutes)
@@ -45,7 +45,7 @@ FieldCapture is an Android prototype built on Meta Wearables DAT 1.1.0. It turns
 2. Select a recorded HEVC video or another supported mock camera feed in the MockDeviceKit controls. Mock video feeds must already be HEVC/H.265; Android does not transcode them automatically.
 3. Start a session and camera preview, then open **Field capture**.
 4. Say `capture nameplate`, `capture damage in the kitchen on the north wall`, or `note subfloor soft by the cabinet`.
-5. In MockDeviceKit mode, grant Android `RECORD_AUDIO` for live phone-microphone commands. DAT Speech on real glasses uses the DAT microphone permission when the app is on a supported development/beta release channel. If DAT Speech is unavailable, the UI explains and falls back to the phone microphone.
+5. In MockDeviceKit mode, grant Android `RECORD_AUDIO` for live phone-microphone commands. DAT Speech on real glasses uses the DAT microphone permission when the app is on a supported development/beta release channel. If DAT Speech is unavailable, the UI explains and falls back to the phone microphone; while listening, the dialog displays the active speech input route.
 
 MockDeviceKit's `MockSpeechKit` supports deterministic injected transcripts. This sample's interactive MockDeviceKit path uses the phone recognizer for live speech instead; the UI explains that distinction. Speech capability APIs are marked development/beta-only by DAT and are not supported in production release channels.
 
@@ -57,13 +57,18 @@ flowchart LR
   UI --> FVM[FieldCaptureViewModel\ncommands, quality gate, OCR, extraction]
   CVM --> SDK[DAT SDK and MockDeviceKit]
   FVM --> OCR[Bundled on-device ML Kit]
-  FVM --> Repo[Atomic local job JSON and evidence]
+  FVM --> Repo[Private atomic job JSON and evidence]
+  FVM --> Export[Public MediaStore exports]
+  Export --> Gallery[Pictures/FieldCapture]
+  Export --> Downloads[Downloads/FieldCapture]
   Repo --> WM[WorkManager\nconnected-network constraint and retry]
   WM --> API[Configured multipart upload endpoint]
   API -. local development .-> Receiver[Loopback Python receiver]
 ```
 
-Jobs and evidence are stored in the app-private `files/field-capture` directory. The JSON structure is documented in [docs/fieldcapture-job.schema.json](./docs/fieldcapture-job.schema.json). Evidence paths are relative to the app's FieldCapture data directory.
+The app keeps private working copies for reliable offline uploads and exports user-visible copies automatically. Photos appear in the `Pictures/FieldCapture` album, and job JSON appears in `Downloads/FieldCapture`; existing private jobs are exported when Field capture is opened. The JSON structure is documented in [docs/fieldcapture-job.schema.json](./docs/fieldcapture-job.schema.json). Public job records point to photos by their `Pictures/FieldCapture/...` path.
+
+The app does not implement depth sensing or the “Size without depth” stretch goal. It only records rough dimensions when a technician states them in a note; it does not estimate area from an image or compare estimates against tape-measure ground truth. The assignment's core requirements do not require a depth sensor.
 
 ## Extraction, quality, and estimates
 
@@ -75,6 +80,8 @@ Jobs and evidence are stored in the app-private `files/field-capture` directory.
 - **Quality gate:** images are downsampled to 64 × 64 luminance samples. The initial heuristics flag mean luminance below 42, Laplacian variance below 80, center-edge density below 0.005, or border-edge fraction above 0.35. These are provisional starting thresholds; they have not been calibrated on real walk-through frames.
 
 The DAT camera pipeline may crop to 9:16, correct lens distortion, stabilize, compress to HEVC, and reduce resolution or frame rate under bandwidth pressure. Do not treat image pixels as calibrated physical measurements.
+
+The app does not implement depth sensing or the “Size without depth” stretch goal. It only records rough dimensions when a technician states them in a note; it does not estimate area from an image or compare estimates against tape-measure ground truth. The assignment's core requirements do not require a depth sensor.
 
 ## Offline upload
 

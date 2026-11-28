@@ -84,6 +84,10 @@
     <string name="fieldcapture_title" description="FieldCapture dialog title">FieldCapture walk</string>
     <string name="fieldcapture_mock_audio_explanation" description="Explains MockDeviceKit speech testing and live phone microphone input">MockDeviceKit can inject deterministic speech transcripts for tests. Live voice input in this sample uses the phone microphone and Android speech recognition.</string>
     <string name="fieldcapture_device_speech_explanation" description="Explains DAT on-glasses speech and its release-channel limitation">Uses DAT on-glasses Speech when available (development/beta only); otherwise falls back to the phone microphone.</string>
+    <string name="fieldcapture_speech_source_inactive" description="Speech routing status while not listening">Speech input: inactive. Start listening to see the active source.</string>
+    <string name="fieldcapture_speech_source_phone" description="Active phone microphone speech route">Speech input: phone microphone with Android speech recognition.</string>
+    <string name="fieldcapture_speech_source_dat" description="Active DAT glasses speech route">Speech input: DAT Speech from the glasses.</string>
+    <string name="fieldcapture_public_storage_location" description="Public locations for saved FieldCapture evidence and job records">Saved photos: Pictures/FieldCapture · Job JSON: Downloads/FieldCapture</string>
     <string name="fieldcapture_wearable_mic_denied" description="Wearable microphone permission denial before phone microphone fallback">DAT microphone permission was not granted. Trying the phone microphone instead.</string>
     <string name="fieldcapture_dat_speech_unavailable" description="DAT Speech unavailable before phone microphone fallback">On-glasses Speech is unavailable. Trying the phone microphone instead.</string>
     <string name="fieldcapture_dat_speech_stopped" description="DAT Speech stopped unexpectedly">On-glasses Speech stopped. Switching to the phone microphone.</string>
@@ -95,6 +99,7 @@
     <string name="fieldcapture_json_failed" description="Job JSON persistence failure">Could not update the saved job JSON: <xliff:g id="details">%1$s</xliff:g></string>
     <string name="fieldcapture_read_failed" description="Saved job read failure">Could not read saved job records: <xliff:g id="details">%1$s</xliff:g></string>
     <string name="fieldcapture_invalid_saved_json" description="Invalid saved job JSON">A saved job record contains invalid JSON: <xliff:g id="details">%1$s</xliff:g></string>
+    <string name="fieldcapture_public_export_failed" description="Exporting private records to visible phone storage failed">Could not export saved records to the visible phone folders: <xliff:g id="details">%1$s</xliff:g></string>
     <string name="fieldcapture_new_job" description="New FieldCapture job ready">New job ready. Say a capture command or note.</string>
     <string name="fieldcapture_nameplate_saved" description="Nameplate capture saved">Capture saved. Review extracted nameplate fields and repeat if anything is wrong.</string>
     <string name="fieldcapture_damage_saved" description="Damage capture saved">Damage evidence saved. Add a note with damage type or dimensions if known.</string>

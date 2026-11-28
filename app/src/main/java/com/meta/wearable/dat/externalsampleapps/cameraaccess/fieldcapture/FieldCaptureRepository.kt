@@ -39,6 +39,19 @@ class FieldCaptureRepository(private val root: File) {
         file
       }
 
+  fun evidenceFile(relativePath: String): File =
+      synchronized(lock) {
+        if (!EVIDENCE_PATH.matches(relativePath)) {
+          throw IOException("Job contains an invalid evidence path.")
+        }
+        val evidenceDirectory = File(root, "evidence").canonicalFile
+        val evidenceFile = File(root, relativePath).canonicalFile
+        if (evidenceFile.parentFile != evidenceDirectory || !evidenceFile.isFile) {
+          throw IOException("FieldCapture evidence file is missing or outside its directory.")
+        }
+        evidenceFile
+      }
+
   fun saveJob(record: JobRecord) {
     synchronized(lock) {
       ensureDirectory()
@@ -93,5 +106,6 @@ class FieldCaptureRepository(private val root: File) {
   companion object {
     const val SYNCED = "uploaded"
     private val STORAGE_LOCK = Any()
+    private val EVIDENCE_PATH = Regex("""evidence/[0-9a-fA-F-]{36}\.jpg""")
   }
 }

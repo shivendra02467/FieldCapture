@@ -248,7 +248,7 @@ class InstrumentationTest {
   }
 
   @Test
-  fun fieldCaptureExplainsMockSpeechAndPhoneMicrophoneInput() {
+  fun fieldCaptureShowsMockSpeechSourceAndPublicStoragePaths() {
     pairActiveDevice(withCameraFeed = true, withCapturedImage = false)
     startSessionAndStream()
 
@@ -259,6 +259,14 @@ class InstrumentationTest {
     )
     composeTestRule.onNodeWithText(
         targetContext.getString(R.string.fieldcapture_mock_audio_explanation),
+    )
+        .assertExists()
+    composeTestRule.onNodeWithText(
+        targetContext.getString(R.string.fieldcapture_speech_source_inactive),
+    )
+        .assertExists()
+    composeTestRule.onNodeWithText(
+        targetContext.getString(R.string.fieldcapture_public_storage_location),
     )
         .assertExists()
     composeTestRule.onNodeWithTag("fieldcapture_close_button").performClick()

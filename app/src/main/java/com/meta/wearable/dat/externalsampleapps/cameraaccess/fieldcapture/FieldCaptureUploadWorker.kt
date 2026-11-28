@@ -65,16 +65,10 @@ class FieldCaptureUploadWorker(context: Context, parameters: WorkerParameters) :
         output.write(FieldCaptureJson.gson.toJson(job).toByteArray(Charsets.UTF_8))
         output.writeBytes("\r\n")
 
-        val dataDirectory = File(applicationContext.filesDir, FIELD_CAPTURE_DIRECTORY).canonicalFile
-        val evidenceDirectory = File(dataDirectory, "evidence").canonicalFile
+        val repository =
+            FieldCaptureRepository(File(applicationContext.filesDir, FIELD_CAPTURE_DIRECTORY))
         job.captures.mapNotNull { it.evidenceFile }.distinct().forEachIndexed { index, path ->
-          if (!path.matches(Regex("""evidence/[0-9a-fA-F-]{36}\.jpg"""))) {
-            throw IOException("Job contains an invalid evidence path.")
-          }
-          val evidence = File(dataDirectory, path).canonicalFile
-          if (evidence.parentFile != evidenceDirectory || !evidence.isFile) {
-            throw IOException("Evidence file is missing or outside the evidence directory.")
-          }
+          val evidence = repository.evidenceFile(path)
           output.writeBytes("--$boundary\r\n")
           output.writeBytes(
               "Content-Disposition: form-data; name=\"evidence$index\"; filename=\"${evidence.name}\"\r\n",

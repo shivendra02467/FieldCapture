@@ -137,6 +137,21 @@ fun FieldCaptureDialog(
             style = MaterialTheme.typography.bodySmall,
         )
         Text(
+            stringResource(
+                when {
+                  !state.isListening -> R.string.fieldcapture_speech_source_inactive
+                  usePhoneSpeech -> R.string.fieldcapture_speech_source_phone
+                  else -> R.string.fieldcapture_speech_source_dat
+                },
+            ),
+            modifier = Modifier.testTag("fieldcapture_speech_source"),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            stringResource(R.string.fieldcapture_public_storage_location),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
             if (isStreaming) state.statusMessage
             else stringResource(R.string.fieldcapture_camera_not_streaming),
             style = MaterialTheme.typography.bodyMedium,

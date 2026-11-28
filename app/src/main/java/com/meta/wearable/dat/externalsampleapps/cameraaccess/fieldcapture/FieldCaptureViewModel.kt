@@ -34,6 +34,7 @@ data class FieldCaptureUiState(
 class FieldCaptureViewModel(application: Application) : AndroidViewModel(application) {
   private val repository =
       FieldCaptureRepository(File(application.filesDir, FIELD_CAPTURE_DIRECTORY))
+  private val publicExporter = FieldCapturePublicExporter(application.contentResolver)
   private val textRecognizer = MlKitTextRecognizer()
   private val _uiState = MutableStateFlow(FieldCaptureUiState())
   val uiState: StateFlow<FieldCaptureUiState> = _uiState.asStateFlow()
@@ -46,30 +47,34 @@ class FieldCaptureViewModel(application: Application) : AndroidViewModel(applica
       )
     }
     viewModelScope.launch(Dispatchers.IO) {
+      val savedJobs =
+          try {
+            repository.readAll()
+          } catch (error: IOException) {
+            reportStorageError(R.string.fieldcapture_read_failed, error)
+            return@launch
+          } catch (error: JsonParseException) {
+            reportStorageError(R.string.fieldcapture_invalid_saved_json, error)
+            return@launch
+          }
       try {
-        _uiState.update { it.copy(savedJobCount = repository.readAll().size) }
+        savedJobs.forEach { job ->
+          job.captures.mapNotNull { it.evidenceFile }.distinct().forEach { path ->
+            publicExporter.publishEvidence(repository.evidenceFile(path))
+          }
+          publicExporter.publishJob(job)
+        }
+        _uiState.update { it.copy(savedJobCount = savedJobs.size) }
       } catch (error: IOException) {
-        _uiState.update {
-          it.copy(
-              errorMessage =
-                  getApplication<Application>().getString(
-                      R.string.fieldcapture_read_failed,
-                      error.message ?: "",
-                  ),
-          )
-        }
-      } catch (error: JsonParseException) {
-        _uiState.update {
-          it.copy(
-              errorMessage =
-                  getApplication<Application>().getString(
-                      R.string.fieldcapture_invalid_saved_json,
-                      error.message ?: "",
-                  ),
-          )
-        }
+        reportStorageError(R.string.fieldcapture_public_export_failed, error)
       }
     }
+  }
+
+  private fun reportStorageError(messageId: Int, error: Exception) {
+    val message =
+        getApplication<Application>().getString(messageId, error.message ?: "")
+    _uiState.update { it.copy(errorMessage = message, statusMessage = message) }
   }
 
   fun setListening(isListening: Boolean) {
@@ -189,6 +194,7 @@ class FieldCaptureViewModel(application: Application) : AndroidViewModel(applica
     val captureId = UUID.randomUUID().toString()
     val quality = assessBitmap(bitmap)
     val evidenceFile = withContext(Dispatchers.IO) { repository.saveEvidence(bitmap, captureId) }
+    withContext(Dispatchers.IO) { publicExporter.publishEvidence(evidenceFile) }
     val fields =
         if (quality.isUsable) {
           val ocrText = textRecognizer.recognize(bitmap)
@@ -302,6 +308,7 @@ class FieldCaptureViewModel(application: Application) : AndroidViewModel(applica
           )
       val updatedJob = job.copy(lineItems = suggested)
       repository.saveJob(updatedJob)
+      publicExporter.publishJob(updatedJob)
       _uiState.update {
         it.copy(
             currentJob = updatedJob,
