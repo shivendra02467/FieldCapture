@@ -11,19 +11,22 @@ import java.io.IOException
 import java.io.OutputStream
 
 class FieldCapturePublicExporter(private val contentResolver: ContentResolver) {
-  fun publishEvidence(file: File): Uri {
+  fun publishEvidence(file: File, jobId: String): Uri {
     if (!file.isFile) throw IOException("FieldCapture evidence file is missing.")
+    validateJobId(jobId)
     return publish(
         collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
         displayName = file.name,
         mimeType = MIME_TYPE_JPEG,
-        relativePath = PICTURES_PATH,
+        relativePath = "$PICTURES_PATH$jobId/",
+        skipIfExists = true,
     ) { output ->
       file.inputStream().use { input -> input.copyTo(output) }
     }
   }
 
   fun publishJob(job: JobRecord): Uri {
+    validateJobId(job.jobId)
     val publicJob =
         job.copy(
             captures =
@@ -33,16 +36,17 @@ class FieldCapturePublicExporter(private val contentResolver: ContentResolver) {
                     throw IOException("Job contains an invalid evidence path.")
                   }
                   capture.copy(
-                      evidenceFile = "$PICTURES_DIRECTORY/${File(evidenceFile).name}",
+                      evidenceFile =
+                          "$PICTURES_DIRECTORY/${job.jobId}/${File(evidenceFile).name}",
                   )
                 },
         )
     val json = FieldCaptureJson.gson.toJson(publicJob).toByteArray(Charsets.UTF_8)
     return publish(
         collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-        displayName = "${job.jobId}.json",
+        displayName = "job.json",
         mimeType = MIME_TYPE_JSON,
-        relativePath = DOWNLOADS_PATH,
+        relativePath = "$DOWNLOADS_PATH${job.jobId}/",
     ) { output ->
       output.write(json)
     }
@@ -53,13 +57,16 @@ class FieldCapturePublicExporter(private val contentResolver: ContentResolver) {
       displayName: String,
       mimeType: String,
       relativePath: String,
+      skipIfExists: Boolean = false,
       write: (OutputStream) -> Unit,
   ): Uri {
     var targetUri: Uri? = null
     var inserted = false
     try {
+      val existingUri = findExisting(collection, displayName, relativePath)
+      if (skipIfExists && existingUri != null) return existingUri
       val outputUri =
-          findExisting(collection, displayName, relativePath)
+          existingUri
               ?: contentResolver.insert(
                   collection,
                   ContentValues().apply {
@@ -117,11 +124,16 @@ class FieldCapturePublicExporter(private val contentResolver: ContentResolver) {
 
   companion object {
     const val PICTURES_DIRECTORY = "Pictures/FieldCapture"
-    const val DOWNLOADS_DIRECTORY = "Download/FieldCapture"
+    const val DOWNLOADS_DIRECTORY = "Downloads/FieldCapture"
     private const val MIME_TYPE_JPEG = "image/jpeg"
     private const val MIME_TYPE_JSON = "application/json"
     private val PICTURES_PATH = "${Environment.DIRECTORY_PICTURES}/FieldCapture/"
     private val DOWNLOADS_PATH = "${Environment.DIRECTORY_DOWNLOADS}/FieldCapture/"
     private val EVIDENCE_PATH = Regex("""evidence/[0-9a-fA-F-]{36}\.jpg""")
+    private val JOB_ID = Regex("""[A-Za-z0-9][A-Za-z0-9_-]*""")
+
+    private fun validateJobId(jobId: String) {
+      if (!JOB_ID.matches(jobId)) throw IOException("Job contains an invalid job number.")
+    }
   }
 }

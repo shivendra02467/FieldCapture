@@ -60,7 +60,7 @@ class FieldCaptureViewModel(application: Application) : AndroidViewModel(applica
       try {
         savedJobs.forEach { job ->
           job.captures.mapNotNull { it.evidenceFile }.distinct().forEach { path ->
-            publicExporter.publishEvidence(repository.evidenceFile(path))
+            publicExporter.publishEvidence(repository.evidenceFile(path), job.jobId)
           }
           publicExporter.publishJob(job)
         }
@@ -181,11 +181,6 @@ class FieldCaptureViewModel(application: Application) : AndroidViewModel(applica
     FieldCaptureUploadWorker.enqueue(getApplication())
   }
 
-  fun jsonForSharing(): String? {
-    val job = _uiState.value.currentJob ?: return null
-    return FieldCaptureJson.gson.toJson(job)
-  }
-
   private suspend fun saveImageCapture(
       kind: CaptureKind,
       bitmap: Bitmap,
@@ -194,7 +189,6 @@ class FieldCaptureViewModel(application: Application) : AndroidViewModel(applica
     val captureId = UUID.randomUUID().toString()
     val quality = assessBitmap(bitmap)
     val evidenceFile = withContext(Dispatchers.IO) { repository.saveEvidence(bitmap, captureId) }
-    withContext(Dispatchers.IO) { publicExporter.publishEvidence(evidenceFile) }
     val fields =
         if (quality.isUsable) {
           val ocrText = textRecognizer.recognize(bitmap)
@@ -280,7 +274,8 @@ class FieldCaptureViewModel(application: Application) : AndroidViewModel(applica
                       supplementalNote,
                   )
                   .filter { (name, value) ->
-                    name in setOf("damage_type", "rough_size") && value.value != null
+                    name in setOf("damage_type", "rough_size", "estimated_area_sq_ft") &&
+                        value.value != null
                   }
           captures[damageIndex] = priorDamage.copy(fields = priorDamage.fields + supplementalFields)
         }
@@ -308,6 +303,9 @@ class FieldCaptureViewModel(application: Application) : AndroidViewModel(applica
           )
       val updatedJob = job.copy(lineItems = suggested)
       repository.saveJob(updatedJob)
+      updatedJob.captures.mapNotNull { it.evidenceFile }.distinct().forEach { path ->
+        publicExporter.publishEvidence(repository.evidenceFile(path), updatedJob.jobId)
+      }
       publicExporter.publishJob(updatedJob)
       _uiState.update {
         it.copy(

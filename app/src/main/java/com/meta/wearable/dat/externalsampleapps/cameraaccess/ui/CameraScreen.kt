@@ -87,7 +87,9 @@ import com.meta.wearable.dat.externalsampleapps.cameraaccess.R
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.camera.CameraUiState
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.camera.CameraViewModel
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.fieldcapture.FieldCaptureViewModel
+import com.meta.wearable.dat.externalsampleapps.cameraaccess.mockdevicekit.MockDeviceKitViewModel
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.wearables.WearablesViewModel
+import com.meta.wearable.dat.mockdevice.api.speech.MockSpeechKit
 
 // Scrims behind the top/bottom bars so the white controls stay legible over the live feed. Hoisted
 // so they're allocated once instead of on every bar recomposition (the recording timer ticks).
@@ -121,6 +123,11 @@ fun CameraScreen(
   val ui by cameraViewModel.uiState.collectAsStateWithLifecycle()
   val wearablesUi by wearablesViewModel.uiState.collectAsStateWithLifecycle()
   val activity = LocalActivity.current
+  val mockDeviceKitViewModel: MockDeviceKitViewModel =
+      viewModel(viewModelStoreOwner = activity as ComponentActivity)
+  val mockDevices by mockDeviceKitViewModel.uiState.collectAsStateWithLifecycle()
+  val mockSpeechKit: MockSpeechKit? =
+      mockDevices.pairedDevices.firstOrNull()?.device?.services?.speech
   var showSettingsMenu by remember { mutableStateOf(false) }
   var showStartStream by remember { mutableStateOf(false) }
   var showFieldCapture by remember { mutableStateOf(false) }
@@ -218,6 +225,7 @@ fun CameraScreen(
           requestPhoneMicrophone = onRequestRecordAudioPermission,
           startDeviceSpeech = cameraViewModel::startDeviceSpeech,
           stopDeviceSpeech = cameraViewModel::stopDeviceSpeech,
+          mockSpeechKit = mockSpeechKit,
           capturePhoto = cameraViewModel::captureBitmapForFieldCapture,
           onDismiss = { showFieldCapture = false },
       )

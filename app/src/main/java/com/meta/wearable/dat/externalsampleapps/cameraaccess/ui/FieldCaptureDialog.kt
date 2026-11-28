@@ -1,7 +1,5 @@
 package com.meta.wearable.dat.externalsampleapps.cameraaccess.ui
 
-import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,13 +30,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.meta.wearable.dat.externalsampleapps.cameraaccess.BuildConfig
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.R
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.fieldcapture.CaptureRecord
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.fieldcapture.FieldCaptureViewModel
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.fieldcapture.PhoneSpeechCommandListener
 import com.meta.wearable.dat.core.types.PermissionStatus
 import com.meta.wearable.dat.mockdevice.MockDeviceKit
+import com.meta.wearable.dat.mockdevice.api.speech.MockSpeechKit
+import com.meta.wearable.dat.mockdevice.api.speech.MockSpeechSource
 import kotlinx.coroutines.launch
 
 @Composable
@@ -49,6 +48,7 @@ fun FieldCaptureDialog(
     requestPhoneMicrophone: suspend () -> Boolean,
     startDeviceSpeech: ((String) -> Unit, (String) -> Unit) -> Boolean,
     stopDeviceSpeech: () -> Unit,
+    mockSpeechKit: MockSpeechKit?,
     capturePhoto: suspend () -> Bitmap?,
     onDismiss: () -> Unit,
 ) {
@@ -59,6 +59,7 @@ fun FieldCaptureDialog(
   val phoneMicDeniedMessage = stringResource(R.string.fieldcapture_mic_denied)
   val datSpeechUnavailableMessage = stringResource(R.string.fieldcapture_dat_speech_unavailable)
   val wearableMicDeniedMessage = stringResource(R.string.fieldcapture_wearable_mic_denied)
+  val mockSpeechUnavailableMessage = stringResource(R.string.fieldcapture_mock_speech_unavailable)
   val isMockDeviceKitEnabled = remember(context) { MockDeviceKit.getInstance(context).isEnabled }
   var usePhoneSpeech by remember { mutableStateOf(isMockDeviceKitEnabled) }
   val transcriptHandler by rememberUpdatedState<(String) -> Unit> { transcript ->
@@ -130,32 +131,27 @@ fun FieldCaptureDialog(
       ) {
         Text(stringResource(R.string.fieldcapture_title), style = MaterialTheme.typography.headlineSmall)
         Text(
-            stringResource(
-                if (isMockDeviceKitEnabled) R.string.fieldcapture_mock_audio_explanation
-                else R.string.fieldcapture_device_speech_explanation,
-            ),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        Text(
-            stringResource(
-                when {
-                  !state.isListening -> R.string.fieldcapture_speech_source_inactive
-                  usePhoneSpeech -> R.string.fieldcapture_speech_source_phone
-                  else -> R.string.fieldcapture_speech_source_dat
-                },
-            ),
-            modifier = Modifier.testTag("fieldcapture_speech_source"),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        Text(
-            stringResource(R.string.fieldcapture_public_storage_location),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        Text(
-            if (isStreaming) state.statusMessage
-            else stringResource(R.string.fieldcapture_camera_not_streaming),
+            when {
+              !isStreaming -> stringResource(R.string.fieldcapture_camera_not_streaming)
+              state.lastTranscript.isNotBlank() || state.currentJob != null ->
+                  state.statusMessage
+              else -> stringResource(R.string.fieldcapture_ready)
+            },
             style = MaterialTheme.typography.bodyMedium,
         )
+        if (state.isListening) {
+          Text(
+              stringResource(
+                  speechSourceString(
+                      usePhoneSpeech = usePhoneSpeech,
+                      isMockDeviceKitEnabled = isMockDeviceKitEnabled,
+                      mockSpeechKit = mockSpeechKit,
+                  ),
+              ),
+              modifier = Modifier.testTag("fieldcapture_speech_source"),
+              style = MaterialTheme.typography.bodySmall,
+          )
+        }
         state.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         state.lastTranscript.takeIf(String::isNotBlank)?.let {
           Text(
@@ -176,7 +172,27 @@ fun FieldCaptureDialog(
                 } else {
                   scope.launch {
                     if (isMockDeviceKitEnabled) {
-                      phoneFallback(null)
+                      val mockSpeech = mockSpeechKit
+                      if (mockSpeech == null) {
+                        phoneFallback(mockSpeechUnavailableMessage)
+                      } else if (!requestPhoneMicrophone()) {
+                        usePhoneSpeech = false
+                        viewModel.setListening(false)
+                        viewModel.reportVoiceError(phoneMicDeniedMessage)
+                      } else {
+                        usePhoneSpeech = false
+                        mockSpeech.setTranscriptionSource(MockSpeechSource.LIVE_DEVICE_ASR)
+                        if (
+                            startDeviceSpeech(
+                                transcriptHandler,
+                                deviceSpeechUnavailable,
+                            )
+                        ) {
+                          viewModel.setListening(true)
+                        } else {
+                          phoneFallback(datSpeechUnavailableMessage)
+                        }
+                      }
                     } else {
                       val permission = requestWearablesMicrophone()
                       if (permission == PermissionStatus.Granted) {
@@ -207,15 +223,27 @@ fun FieldCaptureDialog(
             )
           }
           OutlinedButton(
+              modifier = Modifier.testTag("fieldcapture_finish_button"),
               onClick = {
                 usePhoneSpeech = false
                 viewModel.setListening(false)
                 stopDeviceSpeech()
-                viewModel.startNewJob()
+                if (state.currentJob?.captures?.isNotEmpty() == true) {
+                  viewModel.startNewJob()
+                }
+                onDismiss()
               },
               enabled = !state.isProcessing,
           ) {
-            Text(stringResource(R.string.fieldcapture_new_job_button))
+            Text(
+                stringResource(
+                    if (state.currentJob?.captures?.isNotEmpty() == true) {
+                      R.string.fieldcapture_finish_walk
+                    } else {
+                      R.string.fieldcapture_close
+                    },
+                ),
+            )
           }
         }
 
@@ -225,60 +253,28 @@ fun FieldCaptureDialog(
         )
         state.currentJob?.let { job ->
           Text(
-              stringResource(R.string.fieldcapture_job_id, job.jobId),
-              style = MaterialTheme.typography.titleSmall,
-          )
-          job.captures.forEach { capture -> CaptureSummary(capture) }
-          if (job.lineItems.isNotEmpty()) {
-            Text(
-                stringResource(R.string.fieldcapture_estimate_heading),
-                style = MaterialTheme.typography.titleSmall,
-            )
-            job.lineItems.forEach { item ->
-              Text(
-                  stringResource(
-                      R.string.fieldcapture_line_item,
-                      item.code,
-                      item.description,
-                      item.unit,
-                      (item.confidence * 100).toInt(),
-                  ),
-              )
-            }
-          }
-          Text(
-              stringResource(
-                  when {
-                    job.syncState == "uploaded" -> R.string.fieldcapture_upload_complete
-                    BuildConfig.FIELD_CAPTURE_UPLOAD_URL.isBlank() ->
-                        R.string.fieldcapture_upload_not_configured
-                    else -> R.string.fieldcapture_upload_pending
-                  },
-              ),
+              stringResource(R.string.fieldcapture_saved_count, job.captures.size),
               style = MaterialTheme.typography.bodySmall,
           )
-          OutlinedButton(
-              onClick = { shareJobJson(context, viewModel.jsonForSharing()) },
-              enabled = job.captures.isNotEmpty(),
-          ) {
-            Text(stringResource(R.string.fieldcapture_share_json))
-          }
-        }
-        OutlinedButton(
-            modifier = Modifier.fillMaxWidth().testTag("fieldcapture_close_button"),
-            onClick = {
-              usePhoneSpeech = false
-              viewModel.setListening(false)
-              stopDeviceSpeech()
-              onDismiss()
-            },
-        ) {
-          Text(stringResource(R.string.fieldcapture_close))
+          job.captures.lastOrNull()?.let { CaptureSummary(it) }
         }
       }
     }
   }
 }
+
+private fun speechSourceString(
+    usePhoneSpeech: Boolean,
+    isMockDeviceKitEnabled: Boolean,
+    mockSpeechKit: MockSpeechKit?,
+): Int =
+    when {
+      usePhoneSpeech -> R.string.fieldcapture_speech_source_phone
+      isMockDeviceKitEnabled && mockSpeechKit?.isListening != true ->
+          R.string.fieldcapture_speech_source_mock_waiting
+      isMockDeviceKitEnabled -> R.string.fieldcapture_speech_source_mock_live
+      else -> R.string.fieldcapture_speech_source_dat
+    }
 
 @Composable
 private fun CaptureSummary(capture: CaptureRecord) {
@@ -287,7 +283,6 @@ private fun CaptureSummary(capture: CaptureRecord) {
         stringResource(
             R.string.fieldcapture_capture_heading,
             capture.kind.name.lowercase(),
-            capture.capturedAt,
         ),
         style = MaterialTheme.typography.titleSmall,
     )
@@ -300,17 +295,6 @@ private fun CaptureSummary(capture: CaptureRecord) {
               } else {
                 qualityIssueText(quality.issues)
               },
-          ),
-          style = MaterialTheme.typography.bodySmall,
-      )
-    }
-    capture.fields.forEach { (name, value) ->
-      Text(
-          stringResource(
-              R.string.fieldcapture_field_value,
-              name,
-              value.value ?: stringResource(R.string.fieldcapture_not_extracted),
-              (value.confidence * 100).toInt(),
           ),
           style = MaterialTheme.typography.bodySmall,
       )
@@ -336,14 +320,3 @@ private fun qualityIssueText(issues: List<com.meta.wearable.dat.externalsampleap
       }
     }
 
-private fun shareJobJson(context: Context, json: String?) {
-  if (json == null) return
-  val intent =
-      Intent(Intent.ACTION_SEND).apply {
-        type = "application/json"
-        putExtra(Intent.EXTRA_TEXT, json)
-      }
-  context.startActivity(
-      Intent.createChooser(intent, context.getString(R.string.fieldcapture_share_chooser)),
-  )
-}

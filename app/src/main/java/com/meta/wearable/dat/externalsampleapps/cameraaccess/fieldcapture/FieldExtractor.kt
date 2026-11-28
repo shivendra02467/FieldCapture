@@ -1,5 +1,8 @@
 package com.meta.wearable.dat.externalsampleapps.cameraaccess.fieldcapture
 
+import java.math.BigDecimal
+import java.math.RoundingMode
+
 object FieldExtractor {
   private val brands =
       listOf(
@@ -27,7 +30,9 @@ object FieldExtractor {
           """(?i)\b(?:manufactured|mfg|date)\s*[:#-]?\s*((?:0?[1-9]|1[0-2])[/.-](?:19|20)?\d{2}|(?:19|20)\d{2}[-/](?:0?[1-9]|1[0-2]))\b""",
       )
   private val sizePattern =
-      Regex("""(?i)\b(\d+(?:\.\d+)?)\s*(?:x|by)\s*(\d+(?:\.\d+)?)\s*(?:ft|feet|foot|in|inch(?:es)?)\b""")
+      Regex(
+          """(?i)\b(\d+(?:\.\d+)?)\s*(ft|feet|foot|inches|inch|in|cm|meters|meter|m)?\s*(?:x|by)\s*(\d+(?:\.\d+)?)\s*(ft|feet|foot|inches|inch|in|cm|meters|meter|m)?\b""",
+      )
 
   fun nameplate(ocrText: String): Map<String, ExtractedField> {
     val text = ocrText.trim()
@@ -56,12 +61,23 @@ object FieldExtractor {
           listOf("leak", "wet", "water").any(normalized::contains) -> "water damage"
           else -> null
         }
-    val size = sizePattern.find(note)?.value
+    val dimensions = parseDimensions(note)
     return mapOf(
         "room" to field(room, 0.96, "voice_command"),
         "surface" to field(surface, 0.94, "voice_command"),
         "damage_type" to field(damageType, if (damageType != null) 0.72 else 0.0, "note_keywords"),
-        "rough_size" to field(size, if (size != null) 0.70 else 0.0, "note_dimensions"),
+        "rough_size" to
+            field(
+                dimensions?.text,
+                if (dimensions != null) 0.82 else 0.0,
+                "reported_dimensions",
+            ),
+        "estimated_area_sq_ft" to
+            field(
+                dimensions?.areaSquareFeet?.let(::formatArea),
+                if (dimensions != null) 0.70 else 0.0,
+                "calculated_from_reported_dimensions",
+            ),
     )
   }
 
@@ -96,13 +112,61 @@ object FieldExtractor {
                 "laundry room",
             )
             .firstOrNull(lower::contains)
+    val dimensions = parseDimensions(normalized)
     return mapOf(
         "summary" to field(normalized, 0.98, "voice_transcript"),
         "issue" to field(issue, if (issue != null) 0.70 else 0.0, "note_keywords"),
         "location" to field(location, if (location != null) 0.74 else 0.0, "note_keywords"),
         "severity" to field(severity, if (severity != null) 0.60 else 0.0, "note_keywords"),
+        "rough_size" to
+            field(
+                dimensions?.text,
+                if (dimensions != null) 0.82 else 0.0,
+                "reported_dimensions",
+            ),
+        "estimated_area_sq_ft" to
+            field(
+                dimensions?.areaSquareFeet?.let(::formatArea),
+                if (dimensions != null) 0.70 else 0.0,
+                "calculated_from_reported_dimensions",
+            ),
     )
   }
+
+  private fun parseDimensions(text: String): ReportedDimensions? {
+    val match = sizePattern.find(text) ?: return null
+    val firstUnit = match.groupValues[2].ifBlank { match.groupValues[4] }
+    val secondUnit = match.groupValues[4].ifBlank { match.groupValues[2] }
+    if (firstUnit.isBlank() || secondUnit.isBlank()) return null
+
+    val first = match.groupValues[1].toDoubleOrNull() ?: return null
+    val second = match.groupValues[3].toDoubleOrNull() ?: return null
+    if (first <= 0.0 || second <= 0.0) return null
+
+    val areaSquareFeet =
+        convertToFeet(first, firstUnit) * convertToFeet(second, secondUnit)
+    if (!areaSquareFeet.isFinite()) return null
+    return ReportedDimensions(
+        text = match.value.trim().replace(Regex("\\s+"), " "),
+        areaSquareFeet = areaSquareFeet,
+    )
+  }
+
+  private fun convertToFeet(value: Double, unit: String): Double =
+      when (unit.lowercase()) {
+        "in", "inch", "inches" -> value / 12.0
+        "cm" -> value / 30.48
+        "m", "meter", "meters" -> value * 3.280839895
+        else -> value
+      }
+
+  private fun formatArea(areaSquareFeet: Double): String =
+      BigDecimal.valueOf(areaSquareFeet)
+          .setScale(2, RoundingMode.HALF_UP)
+          .stripTrailingZeros()
+          .toPlainString()
+
+  private data class ReportedDimensions(val text: String, val areaSquareFeet: Double)
 
   private fun field(value: String?, confidence: Double, source: String) =
       ExtractedField(value = value, confidence = confidence, source = source)
@@ -134,6 +198,7 @@ object EstimateLineItemCatalog {
     val observations =
         fields.values.mapNotNull { it.value }.joinToString(" ").lowercase()
     if (observations.isBlank()) return emptyList()
+    val areaSquareFeet = fields["estimated_area_sq_ft"]?.value?.toDoubleOrNull()
     return items
         .filter { item -> item.keywords.any(observations::contains) }
         .map { item ->
@@ -141,6 +206,7 @@ object EstimateLineItemCatalog {
               code = item.code,
               description = item.description,
               unit = item.unit,
+              quantity = areaSquareFeet.takeIf { item.unit == "per sq ft" },
               confidence = 0.55,
           )
         }

@@ -248,7 +248,7 @@ class InstrumentationTest {
   }
 
   @Test
-  fun fieldCaptureShowsMockSpeechSourceAndPublicStoragePaths() {
+  fun fieldCaptureKeepsWalkControlsSimple() {
     pairActiveDevice(withCameraFeed = true, withCapturedImage = false)
     startSessionAndStream()
 
@@ -257,19 +257,12 @@ class InstrumentationTest {
         hasText("FieldCapture walk"),
         timeoutMillis = DEFAULT_TIMEOUT,
     )
-    composeTestRule.onNodeWithText(
-        targetContext.getString(R.string.fieldcapture_mock_audio_explanation),
-    )
-        .assertExists()
-    composeTestRule.onNodeWithText(
-        targetContext.getString(R.string.fieldcapture_speech_source_inactive),
-    )
-        .assertExists()
-    composeTestRule.onNodeWithText(
-        targetContext.getString(R.string.fieldcapture_public_storage_location),
-    )
-        .assertExists()
-    composeTestRule.onNodeWithTag("fieldcapture_close_button").performClick()
+    composeTestRule.onNodeWithTag("fieldcapture_listen_button").assertIsEnabled()
+    composeTestRule.onNodeWithTag("fieldcapture_finish_button").assertExists()
+    composeTestRule.onNodeWithTag("fieldcapture_mock_transcript").assertDoesNotExist()
+    composeTestRule.onNodeWithTag("fieldcapture_inject_transcript_button").assertDoesNotExist()
+    composeTestRule.onNodeWithText(targetContext.getString(R.string.fieldcapture_ready)).assertExists()
+    composeTestRule.onNodeWithTag("fieldcapture_finish_button").performClick()
   }
 
   @Test

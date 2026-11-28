@@ -56,22 +56,22 @@ class FieldCapturePublicExporterTest {
               lineItems = emptyList(),
           )
 
-      imageUri = exporter.publishEvidence(sourceFile)
+      imageUri = exporter.publishEvidence(sourceFile, jobId)
       jobUri = exporter.publishJob(job)
 
       assertEquals(
-          "Pictures/FieldCapture/",
+          "Pictures/FieldCapture/$jobId/",
           relativePath(imageUri!!),
       )
       assertEquals(
-          "Download/FieldCapture/",
+          "Download/FieldCapture/$jobId/",
           relativePath(jobUri!!),
       )
       val exportedJson =
           context.contentResolver.openInputStream(jobUri!!)?.bufferedReader()?.use { it.readText() }
       assertNotNull(exportedJson)
       assertEquals(
-          "Pictures/FieldCapture/$captureId.jpg",
+          "Pictures/FieldCapture/$jobId/$captureId.jpg",
           FieldCaptureJson.gson
               .fromJson(exportedJson, JobRecord::class.java)
               .captures
