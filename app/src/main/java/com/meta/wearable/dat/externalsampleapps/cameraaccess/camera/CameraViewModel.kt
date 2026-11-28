@@ -6,14 +6,6 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-// CameraViewModel - DAT camera lifecycle, capture, and recording
-//
-// Drives the camera screen by exercising the SDK's camera lifecycle as explicit steps: create and
-// start a DeviceSession, add and start a Stream, capture a photo or record video, stop the stream,
-// end the session. Owns the screen-scoped pieces — the DeviceSession, its Stream, the on-device
-// HEVC preview decoder, and the passthrough video recorder. The UI binds to the SDK's own
-// DeviceSessionState / StreamState so the sample shows the real state machine.
-
 package com.meta.wearable.dat.externalsampleapps.cameraaccess.camera
 
 import android.app.Application
@@ -200,7 +192,6 @@ class CameraViewModel(
     }
   }
 
-  // MARK: - Surface
 
   fun setSurface(surface: Surface?) {
     synchronized(decoderLock) {
@@ -212,7 +203,6 @@ class CameraViewModel(
     }
   }
 
-  // MARK: - Lifecycle step 1: session
 
   /** Creates and starts a [DeviceSession] (no stream yet). */
   fun startSession() {
@@ -497,7 +487,6 @@ class CameraViewModel(
     speechStateJob = null
   }
 
-  // MARK: - Lifecycle step 2: stream (preview)
 
   /**
    * Starts the camera stream (preview). Requires an active session. Camera permission is checked
@@ -735,7 +724,6 @@ class CameraViewModel(
     capability?.close()
   }
 
-  // MARK: - Capture
 
   fun capturePhoto() {
     if (_uiState.value.isCapturingPhoto || !_uiState.value.isStreaming) return
@@ -803,7 +791,6 @@ class CameraViewModel(
     }
   }
 
-  // MARK: - Recording
 
   fun toggleRecording(requestRecordAudioPermission: suspend () -> Boolean) {
     if (_uiState.value.isRecording) {
@@ -873,7 +860,6 @@ class CameraViewModel(
     }
   }
 
-  // MARK: - Dismissers
 
   fun dismissCapturePreview() {
     val preview = _uiState.value.activePreview
@@ -892,7 +878,6 @@ class CameraViewModel(
     }
   }
 
-  // MARK: - Photo decoding
 
   private fun decodePhoto(photo: PhotoData): Bitmap? =
       when (photo) {
@@ -959,7 +944,6 @@ class CameraViewModel(
     return matrix
   }
 
-  // MARK: - Unregistration
 
   /**
    * Ends the session once the app is no longer registered. Unregistering does not stop a live

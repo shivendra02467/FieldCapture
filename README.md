@@ -2,8 +2,6 @@
 
 FieldCapture is an Android prototype built on Meta Wearables DAT 1.1.0. It turns voice-directed walk-through captures into a local JSON job record with photo evidence, heuristic field extraction, and draft estimate codes. It is not a production estimating system, and it does not fabricate measurements or evaluation data.
 
-See the root [TODO.md](./TODO.md) for the assignment requirements completed and still outstanding.
-
 ## What works
 
 - DAT registration, camera permission, session/stream lifecycle, reconnect handling, and MockDeviceKit support.
@@ -70,7 +68,7 @@ flowchart LR
 
 The app keeps private working copies for reliable offline uploads and exports user-visible copies automatically. Each job has a matching folder under `Pictures/FieldCapture/<job-id>` and `Downloads/FieldCapture/<job-id>`; existing private jobs are exported when Field capture is opened. The JSON structure is documented in [docs/fieldcapture-job.schema.json](./docs/fieldcapture-job.schema.json). Public job records point to photos by their `Pictures/FieldCapture/<job-id>/...` path.
 
-The app does not implement depth sensing or image-based measurement. It calculates a rough rectangular area in square feet only when a note explicitly includes two dimensions and a unit (for example, `2 by 3 feet`); it also accepts inches, centimetres, and metres. This is a calculation from stated dimensions, not a visual/depth estimate, and has not been validated against tape-measure ground truth. The assignment's core requirements do not require a depth sensor.
+The app does not implement depth sensing or image-based measurement. It calculates a rough rectangular area in square feet only when a note explicitly includes two dimensions and a unit (for example, `2 by 3 feet`); it also accepts inches, centimetres, and metres. This is a calculation from stated dimensions, not a visual/depth estimate, and has not been validated against tape-measure ground truth. The core workflow does not use a depth sensor.
 
 ## Extraction, quality, and estimates
 

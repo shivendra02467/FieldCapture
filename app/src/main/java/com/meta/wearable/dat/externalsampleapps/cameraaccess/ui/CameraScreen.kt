@@ -6,11 +6,6 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-// CameraScreen - DAT camera capture screen
-//
-// A full-bleed camera preview with controls overlaid on a scrim. Walks the SDK's camera lifecycle
-// as explicit steps (Start Session -> Start Preview -> Capture / Record -> Stop Preview -> End
-// Session) and shows the live DeviceSessionState / StreamState so the state machine is legible.
 
 package com.meta.wearable.dat.externalsampleapps.cameraaccess.ui
 
@@ -255,7 +250,6 @@ fun CameraScreen(
   }
 }
 
-// MARK: - Preview background
 
 @Composable
 private fun PreviewBackground(
@@ -404,7 +398,6 @@ private fun StatusPlaceholder(
   }
 }
 
-// MARK: - Top bar
 
 @Composable
 private fun TopBar(
@@ -479,7 +472,6 @@ private fun StatusChip(label: String, value: String, active: Boolean, present: B
   }
 }
 
-// MARK: - Bottom bar
 
 @Composable
 private fun BottomBar(

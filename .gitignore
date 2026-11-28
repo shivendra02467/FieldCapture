@@ -1,11 +1,36 @@
+# Gradle and Android build output
 .gradle/
 .kotlin/
 **/build/
 local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.jks
+*.keystore
+key.properties
+
+# IDE and operating system files
 .mcp.json
 .idea/
 *.iml
 .DS_Store
+Thumbs.db
+
+# Python caches and environments
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local configuration, logs, and generated data
+.env
+.env.*
+!.env.example
+*.log
 /fieldcapture-uploads/
+/real-captures/
