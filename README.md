@@ -5,7 +5,7 @@ FieldCapture is an Android prototype built on Meta Wearables DAT 1.1.0. It turns
 ## What works
 
 - DAT registration, camera permission, session/stream lifecycle, reconnect handling, and MockDeviceKit support.
-- Voice commands: `capture nameplate`, `capture damage [room] [surface]`, and `note: [free text]`.
+- Voice commands: nameplate capture, damage capture with room/surface, and free-text notes. Natural phrasing is accepted (for example, `take a picture of the nameplate`, `capture damage in the kitchen on the north wall`, and `note subfloor soft by the cabinet`); the colon after `note` is optional.
 - On-device capture quality checks, bundled ML Kit text recognition, local JSON/evidence persistence, and an optional network-constrained WorkManager upload queue.
 - DAT on-glasses Speech on development/beta release channels. MockDeviceKit live voice input in this sample uses the Android phone microphone and Android speech recognition; MockDeviceKit can also inject deterministic speech transcripts for tests.
 
@@ -44,7 +44,7 @@ FieldCapture is an Android prototype built on Meta Wearables DAT 1.1.0. It turns
 1. Enable Developer Mode in Meta AI, or open the app's MockDeviceKit screen, enable the kit, pair Ray-Ban Meta, and power on/unfold/don the mock glasses.
 2. Select a recorded HEVC video or another supported mock camera feed in the MockDeviceKit controls. Mock video feeds must already be HEVC/H.265; Android does not transcode them automatically.
 3. Start a session and camera preview, then open **Field capture**.
-4. Say `capture nameplate`, `capture damage kitchen north wall`, or `note: subfloor soft by the cabinet`.
+4. Say `capture nameplate`, `capture damage in the kitchen on the north wall`, or `note subfloor soft by the cabinet`.
 5. In MockDeviceKit mode, grant Android `RECORD_AUDIO` for live phone-microphone commands. DAT Speech on real glasses uses the DAT microphone permission when the app is on a supported development/beta release channel. If DAT Speech is unavailable, the UI explains and falls back to the phone microphone.
 
 MockDeviceKit's `MockSpeechKit` supports deterministic injected transcripts. This sample's interactive MockDeviceKit path uses the phone recognizer for live speech instead; the UI explains that distinction. Speech capability APIs are marked development/beta-only by DAT and are not supported in production release channels.

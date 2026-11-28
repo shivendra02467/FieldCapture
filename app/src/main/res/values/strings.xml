@@ -104,7 +104,7 @@
     <string name="fieldcapture_quality_too_dark" description="Low-light quality issue">too dark</string>
     <string name="fieldcapture_quality_blurry" description="Blur quality issue">blurry</string>
     <string name="fieldcapture_quality_bad_framing" description="Framing quality issue">subject poorly framed</string>
-    <string name="fieldcapture_unknown_command" description="Unrecognized voice command">Say “capture nameplate”, “capture damage [room] [surface]”, or “note: [text]”.</string>
+    <string name="fieldcapture_unknown_command" description="Unrecognized voice command">Try “capture nameplate”, “capture damage [room] [surface]”, or “note [what you observed]”. A colon after “note” is optional.</string>
     <string name="fieldcapture_unknown_room" description="Room not understood in damage voice command">I couldn\'t identify the room. Include a room such as kitchen or basement.</string>
     <string name="fieldcapture_unknown_surface" description="Surface not understood in damage voice command">I couldn\'t identify the surface. Include one such as north wall, ceiling, or floor.</string>
     <string name="fieldcapture_mic_denied" description="Phone microphone permission denied">Microphone permission was denied. Voice commands are unavailable.</string>
@@ -118,7 +118,7 @@
     <string name="fieldcapture_listening_start" description="Start speech recognition">Start listening</string>
     <string name="fieldcapture_listening_stop" description="Stop speech recognition">Stop listening</string>
     <string name="fieldcapture_new_job_button" description="Create a new job">New job</string>
-    <string name="fieldcapture_voice_examples" description="Supported voice command examples">Say “capture nameplate”, “capture damage kitchen north wall”, or “note: subfloor soft by the cabinet”. For dimensions, add them in a note.</string>
+    <string name="fieldcapture_voice_examples" description="Supported voice command examples">Try “capture nameplate”, “take a picture of the nameplate”, “capture damage in the kitchen on the north wall”, or “note subfloor soft by the cabinet”. A colon after “note” is optional. For dimensions, add them in a note.</string>
     <string name="fieldcapture_job_id" description="Job identifier label">Job <xliff:g id="id">%1$s</xliff:g></string>
     <string name="fieldcapture_heard" description="Last recognized speech transcript">Heard: <xliff:g id="transcript">%1$s</xliff:g></string>
     <string name="fieldcapture_quality" description="Capture quality status">Quality: <xliff:g id="status">%1$s</xliff:g></string>
