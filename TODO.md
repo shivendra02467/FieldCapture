@@ -1,17 +1,15 @@
-# Assignment requirements checklist
+# FieldCapture assignment TODO
 
-Status reviewed against [Hands-Free Field Capture on AI Glasses](../Hands-Free%20Field%20Capture%20on%20AI%20Glasses.txt).
+This TODO tracks the requirements in [Hands-Free Field Capture on AI Glasses](./Hands-Free%20Field%20Capture%20on%20AI%20Glasses.txt).
 
-- **Done** means implemented in the app or documented in the repository.
-- **Remaining** means not yet demonstrated with the real data, hardware, or deliverable the brief asks for.
-- MockDeviceKit and synthetic tests verify software behavior, not real-scene accuracy.
+**Status:** `[x]` implemented/documented, `[~]` partial, `[ ]` still to do. Passing MockDeviceKit/synthetic tests does not establish real-scene accuracy.
 
 ## Core requirements
 
 ### 1. DAT integration and device lifecycle
 
 - [x] DAT registration, permissions, session/stream lifecycle, MockDeviceKit pairing, pause/resume, stop, and disconnect recovery are implemented.
-- [x] Instrumentation coverage for MockDeviceKit lifecycle and recovery is recorded in [evaluation-report.md](./evaluation-report.md).
+- [x] Instrumentation coverage for MockDeviceKit lifecycle and recovery is recorded in [evaluation-report.md](./docs/evaluation-report.md).
 - [ ] Run a complete walk-through on real glasses and record any differences from MockDeviceKit.
 
 ### 2. Voice commands
@@ -66,6 +64,20 @@ Status reviewed against [Hands-Free Field Capture on AI Glasses](../Hands-Free%2
 - [~] **Evaluation report:** tooling and evaluation instructions are present; the required real test set, metrics, and failure analysis are not.
 - [~] **Research memo:** the memo describes SDK limitations and proposes hardware; more original findings and evidence are needed.
 - [ ] **Sample outputs:** generate three JSON job records from real, permitted walk-throughs.
+
+## Live-session preparation
+
+- [ ] Prepare a maximum-five-minute demo from the submitted build, including one caught failure and recovery.
+- [ ] Be ready to explain the architecture, the hardest implementation decision, and what MockDeviceKit cannot simulate.
+- [ ] Practice adding a fourth voice command end to end during the live change.
+- [ ] Reproduce one real evaluation failure and prepare to diagnose/fix it or explain the tradeoff.
+- [ ] Be ready to explain the first hardware change and a week-one validation plan with technicians.
+
+## Ground rules
+
+- [x] No fabricated frames, accuracy numbers, failures, demo footage, or real job outputs are claimed.
+- [ ] Use only personally captured scenes and property with permission; do not film people.
+- [ ] Keep any credentials and permitted capture evidence out of version control.
 
 ## Current product simplification
 

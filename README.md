@@ -2,7 +2,7 @@
 
 FieldCapture is an Android prototype built on Meta Wearables DAT 1.1.0. It turns voice-directed walk-through captures into a local JSON job record with photo evidence, heuristic field extraction, and draft estimate codes. It is not a production estimating system, and it does not fabricate measurements or evaluation data.
 
-See the [assignment requirements checklist](./docs/requirements-checklist.md) for completed work and remaining validation/deliverables.
+See the root [TODO.md](./TODO.md) for the assignment requirements completed and still outstanding.
 
 ## What works
 
