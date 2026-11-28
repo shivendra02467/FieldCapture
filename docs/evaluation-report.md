@@ -33,5 +33,6 @@ The following checks passed during implementation:
 - `:app:testDebugUnitTest` — Android unit tests.
 - `:app:compileDebugAndroidTestKotlin` — instrumentation source compiles.
 - `python3 -m unittest discover -s tools` — 3 Python tests.
+- `:app:connectedDebugAndroidTest` — all 26 instrumentation tests passed on an I2207 phone running Android 15 (API 35). The suite exercises MockDeviceKit registration/device state, session and stream lifecycle, disconnect recovery, photo/video controls, recording, and the FieldCapture dialog.
 
-Instrumentation tests were not run: no Android emulator or device was attached. These automated checks do not substitute for the real-frame evaluation or a physical-glasses walk-through.
+The connected tests use MockDeviceKit and synthetic feeds; they do not validate actual glasses camera/speech performance or the FieldCapture command-to-record pipeline against real scenes. A physical-glasses walk-through and the real-frame evaluation above are still outstanding.

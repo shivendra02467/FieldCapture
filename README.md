@@ -96,7 +96,7 @@ Run the focused automated checks:
 python3 -m unittest discover -s tools
 ```
 
-With an emulator attached, run MockDeviceKit instrumentation tests using `./gradlew :app:connectedDebugAndroidTest`.
+With an Android device or emulator attached, run MockDeviceKit instrumentation tests using `./gradlew :app:connectedDebugAndroidTest`. The current connected-device results are recorded in [docs/evaluation-report.md](./docs/evaluation-report.md).
 
 The real-frame evaluation tool is [tools/evaluate_fieldcapture.py](./tools/evaluate_fieldcapture.py). It requires at least 40 unique, non-empty real frames, including 10 nameplates and 10 low-light frames, plus hand-entered ground truth, predictions, and a cause for each wrong field. See [docs/evaluation-report.md](./docs/evaluation-report.md). No captured scenes, accuracy numbers, failure examples, demo video, or sample job outputs are included because those must come from the user's own permitted walk-throughs.
 
